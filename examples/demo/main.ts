@@ -1,7 +1,7 @@
 import { createRecorder, loadModel, type Recorder, type Roi } from "@chesscam/recorder";
 
 // ?video=<url> plays a video instead of the camera, ?t= starts it at that second, ?roi=x,y,w,h crops it to the board,
-// ?rate= sets its speed, and ?wasm=<url> serves LiteRT.js's runtime from there instead of the CDN (from the page's own
+// ?rate= sets its speed, and ?wasm=<path> serves LiteRT.js's runtime from there instead of the CDN (from the page's own
 // origin, the model can use threads)
 const params = new URLSearchParams(location.search);
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -11,8 +11,20 @@ const roiParam = params.get("roi")?.split(",").map(Number);
 const roi: Roi | null = (roiParam?.length === 4) ? { x: roiParam[0], y: roiParam[1], width: roiParam[2],
   height: roiParam[3] } : null;
 
-const model = await loadModel({ wasmUrl: params.get("wasm") ?? undefined });
-status.textContent = "Model loaded";
+// The runtime is run as code, so a link must not be able to point it at another site: only the page's own origin is taken
+const sameOrigin = (url: string): boolean => {
+  try {
+    return new URL(url, location.href).origin === location.origin;
+  } catch {
+    return false;
+  }
+};
+const wasmParam = params.get("wasm");
+const wasmUrl: string | undefined = (wasmParam !== null && sameOrigin(wasmParam)) ? wasmParam : undefined;
+
+const model = await loadModel({ wasmUrl });
+status.textContent = (wasmParam !== null && wasmUrl === undefined)
+  ? "Model loaded (?wasm= ignored: it must be on this page's origin)" : "Model loaded";
 
 const recorder: Recorder = createRecorder({
   model, video, roi,

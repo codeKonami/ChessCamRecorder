@@ -79,6 +79,10 @@ a second it reads by default. To use up to four threads (about 15 frames a secon
 Serving the runtime yourself also lets the recorder work offline. You can host the model file yourself too, with
 `loadModel({ modelUrl })`. By default it comes from Hugging Face.
 
+**Security:** the runtime at `wasmUrl` is run as JavaScript with your page's origin, and the model at `modelUrl` is
+loaded as is. Set them yourself; never take them from user input such as a URL parameter or a form field, or a crafted
+link could run any code on your site.
+
 ## API
 
 ### `loadModel(options?)`
@@ -88,7 +92,7 @@ Loads the model and returns a promise of it. Calling it again returns the same m
 | Option | What it does |
 |---|---|
 | `modelUrl` | Load the `.tflite` model from here instead of Hugging Face |
-| `wasmUrl` | Load the LiteRT.js runtime from here (a folder URL ending in `/`) instead of jsDelivr |
+| `wasmUrl` | Load the LiteRT.js runtime from here (a folder URL ending in `/`) instead of jsDelivr. It is run as code, so never take it from user input. |
 
 ### `createRecorder(options)`
 
@@ -176,8 +180,10 @@ npm run check   # tests, types, lint
 npm run build   # builds dist/
 ```
 
-To run the demo: `cd examples/demo && npm install && npm run dev`. You can add `?video=<url>&t=<start s>&roi=x,y,w,h`
-to the URL to play a video, and `&wasm=<url>` to load the runtime from the page's own site.
+To run the demo, build the package first (above), then `cd examples/demo && npm install && npm run dev`. You can add
+`?video=<url>&t=<start s>&roi=x,y,w,h` to the URL to play a video, and `&wasm=<path>` to load the runtime from the
+page's own site. The demo ignores a `wasm` URL on another origin, and its dev server only serves files from this
+repository, so `?video=` can play a web URL or a file inside the repository (or pick a file with the file button).
 
 The code came from ChessCam's `src/vision` and `src/chess` at commit `880c130`. The tracker's settings are tuned on
 replays of recorded games in ChessCam's research repo.
